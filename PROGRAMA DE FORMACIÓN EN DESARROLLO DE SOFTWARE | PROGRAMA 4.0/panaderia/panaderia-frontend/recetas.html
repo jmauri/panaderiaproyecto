@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Recetas - Panadería App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+
+<h2>Recetas</h2>
+
+<form id="recetaForm" class="mb-3">
+    <input type="text" id="nombre" placeholder="Nombre de la receta" class="form-control mb-2" required>
+    <input type="text" id="descripcion" placeholder="Descripción" class="form-control mb-2" required>
+    <button type="submit" class="btn btn-primary">Registrar Receta</button>
+</form>
+
+<table class="table table-bordered">
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Descripción</th>
+        <th>Acciones</th>
+    </tr>
+    </thead>
+    <tbody id="recetaTable"></tbody>
+</table>
+
+<script>
+    const API_RECETAS = "http://localhost:8080/api/recetas";
+
+    async function cargarRecetas() {
+      const res = await fetch(API_RECETAS);
+      const recetas = await res.json();
+      document.getElementById("recetaTable").innerHTML = recetas.map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>${r.nombre}</td>
+          <td>${r.descripcion}</td>
+          <td>
+            <button class="btn btn-warning btn-sm" onclick="editarReceta(${r.id}, '${r.nombre}', '${r.descripcion}')">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="eliminarReceta(${r.id})">Eliminar</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function eliminarReceta(id) {
+      if (confirm("¿Seguro que deseas eliminar esta receta?")) {
+        await fetch(`${API_RECETAS}/${id}`, { method: "DELETE" });
+        cargarRecetas();
+      }
+    }
+
+    function editarReceta(id, nombre, descripcion) {
+      document.getElementById("nombre").value = nombre;
+      document.getElementById("descripcion").value = descripcion;
+      document.getElementById("recetaForm").dataset.editId = id;
+    }
+
+    document.getElementById("recetaForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const nombre = document.getElementById("nombre").value;
+      const descripcion = document.getElementById("descripcion").value;
+      const editId = e.target.dataset.editId;
+
+      const recetaData = { nombre, descripcion };
+
+      if (editId) {
+        await fetch(`${API_RECETAS}/${editId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(recetaData)
+        });
+        delete e.target.dataset.editId;
+      } else {
+        await fetch(API_RECETAS, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(recetaData)
+        });
+      }
+
+      e.target.reset();
+      cargarRecetas();
+    });
+
+    cargarRecetas();
+</script>
+
+</body>
+</html>
